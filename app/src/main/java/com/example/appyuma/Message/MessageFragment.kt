@@ -1,0 +1,175 @@
+package com.example.appyuma.Message
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.MenuProvider
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.appyuma.Message.tutorial.TutorialMessageActivity
+import com.example.appyuma.R
+import com.example.appyuma.data.AppDatabase
+import com.example.appyuma.data.OppiPrefs
+import com.example.appyuma.data.entity.ChatMessageEntity
+import com.example.appyuma.databinding.FragmentMessageBinding
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class MessageFragment : Fragment() {
+
+    private var _binding: FragmentMessageBinding? = null
+    private val binding get() = _binding!!
+    private lateinit var db: AppDatabase
+    private val chatItems = mutableListOf<ChatMessageEntity>()
+    private val leaderItems = mutableListOf<LeaderboardEntry>()
+    private lateinit var chatAdapter: ChatAdapter
+    private lateinit var leaderboardAdapter: LeaderboardAdapter
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentMessageBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        (requireActivity() as AppCompatActivity).setSupportActionBar(binding.toolbar)
+        (requireActivity() as AppCompatActivity).supportActionBar?.apply {
+            title = "Studi Bareng"
+            subtitle = null
+            setDisplayHomeAsUpEnabled(false)
+            setDisplayShowHomeEnabled(false)
+        }
+
+        requireActivity().addMenuProvider(object : MenuProvider {
+            override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                menuInflater.inflate(R.menu.message_toolbar_menu, menu)
+            }
+
+            override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                return when (menuItem.itemId) {
+                    R.id.action_tutorial -> {
+                        startActivity(Intent(requireContext(), TutorialMessageActivity::class.java))
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }, viewLifecycleOwner, Lifecycle.State.RESUMED)
+
+        db = AppDatabase.getInstance(requireContext())
+
+        chatAdapter = ChatAdapter(chatItems)
+        binding.rvChat.layoutManager = LinearLayoutManager(requireContext()).apply {
+            stackFromEnd = true
+        }
+        binding.rvChat.adapter = chatAdapter
+
+        leaderboardAdapter = LeaderboardAdapter(leaderItems)
+        binding.rvLeaderboard.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvLeaderboard.adapter = leaderboardAdapter
+
+        binding.chipGroupStudi.setOnCheckedStateChangeListener { _, checkedIds ->
+            val showChat = checkedIds.firstOrNull() != R.id.chipLeaderboard
+            binding.layoutChat.visibility = if (showChat) View.VISIBLE else View.GONE
+            binding.rvLeaderboard.visibility = if (showChat) View.GONE else View.VISIBLE
+            if (!showChat) loadLeaderboard()
+        }
+
+        binding.btnSendChat.setOnClickListener {
+            sendMessage()
+        }
+
+        loadMessages()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadLeaderboard()
+    }
+
+    private fun loadMessages() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val dao = db.chatMessageDao()
+            if (dao.count() == 0) {
+                dao.insertAll(
+                    listOf(
+                        ChatMessageEntity(senderName = "Alya", messageText = "Udah coba latihan Persamaan Linear nomor 5?", time = "09:15", isMine = false),
+                        ChatMessageEntity(senderName = "Budi", messageText = "Yuk Studi Bareng Fisika jam 7 malam!", time = "09:30", isMine = false),
+                        ChatMessageEntity(senderName = "Citra", messageText = "Jangan lupa kuis harian biar streak terjaga ya!", time = "10:02", isMine = false),
+                        ChatMessageEntity(senderName = "Dika", messageText = "Aku baru dapet +50 XP dari kuis Matematika!", time = "10:45", isMine = false)
+                    )
+                )
+            }
+            val all = dao.getAll()
+            if (_binding == null) return@launch
+            chatItems.clear()
+            chatItems.addAll(all)
+            chatAdapter.notifyDataSetChanged()
+            if (chatItems.isNotEmpty()) {
+                binding.rvChat.scrollToPosition(chatItems.size - 1)
+            }
+        }
+    }
+
+    private fun sendMessage() {
+        val text = binding.etChatInput.text.toString().trim()
+        if (text.isEmpty()) return
+        val time = SimpleDateFormat("HH:mm", Locale.US).format(Date())
+        val myName = OppiPrefs.getUsername(requireContext())
+        binding.etChatInput.setText("")
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            db.chatMessageDao().insert(
+                ChatMessageEntity(
+                    senderName = "$myName (Kamu)",
+                    messageText = text,
+                    time = time,
+                    isMine = true
+                )
+            )
+            loadMessages()
+        }
+    }
+
+    private fun loadLeaderboard() {
+        val ctx = requireContext()
+        val myName = OppiPrefs.getUsername(ctx)
+        val myXp = OppiPrefs.getXp(ctx)
+        val myStreak = OppiPrefs.getStreak(ctx)
+
+        val raw = listOf(
+            LeaderboardEntry("Alya Putri", 260, "🔥 6 hari streak"),
+            LeaderboardEntry("Budi Santoso", 210, "🔥 5 hari streak"),
+            LeaderboardEntry("Citra Lestari", 180, "🔥 4 hari streak"),
+            LeaderboardEntry("Dika Pratama", 140, "🔥 3 hari streak"),
+            LeaderboardEntry("Eka Wijaya", 95, "🔥 2 hari streak"),
+            LeaderboardEntry("Fajar Nugroho", 60, "🔥 1 hari streak"),
+            LeaderboardEntry("$myName (Kamu)", myXp, "🔥 $myStreak hari streak", isCurrentUser = true)
+        ).sortedByDescending { it.xp }
+
+        leaderItems.clear()
+        leaderItems.addAll(raw)
+        leaderboardAdapter.notifyDataSetChanged()
+    }
+
+    override fun onDestroyView() {
+        binding.rvChat.adapter = null
+        binding.rvLeaderboard.adapter = null
+        _binding = null
+        super.onDestroyView()
+    }
+}

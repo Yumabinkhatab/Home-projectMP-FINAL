@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/home"
+        android:icon="@drawable/ic_home"
+        android:title="Beranda" />
+    <item
+        android:id="@+id/peta"
+        android:icon="@drawable/ic_book"
+        android:title="Peta" />
+    <item
+        android:id="@+id/progres"
+        android:icon="@drawable/ic_chart"
+        android:title="Progres" />
+    <item
+        android:id="@+id/message"
+        android:icon="@drawable/ic_group"
+        android:title="Studi" />
+    <item
+        android:id="@+id/more"
+        android:icon="@drawable/ic_more"
+        android:title="Lainnya" />
+</menu>
