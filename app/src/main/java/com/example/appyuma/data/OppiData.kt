@@ -104,7 +104,7 @@ object OppiData {
                 "Video 3 Menit: Pola Struktur Teks Eksposisi"
             ),
             TopicItem(
-                "Literasi", "🧠", "Penalaran Umum",
+                "Literasi", "🧠", "Penalaran Teks",
                 "Menarik simpulan logis berdasarkan premis dan data bacaan.",
                 "Jika P → Q dan P benar, maka Q pasti benar",
                 listOf("Jangan memakai asumsi di luar teks bacaan", "Perhatikan kata kuantor: semua, sebagian, tidak ada", "Uji tiap opsi terhadap premis yang diberikan"),
@@ -212,6 +212,8 @@ object OppiData {
 
     fun getTopicByTitle(title: String): TopicItem? =
         allTopics().firstOrNull { it.title.equals(title, ignoreCase = true) }
+
+    fun isPetaTopic(title: String): Boolean = getTopicByTitle(title) != null
 
     val diagnosticQuestions = listOf(
         QuizQuestion(
@@ -383,12 +385,63 @@ object OppiData {
         )
     )
 
+    private val ipsQuestions = listOf(
+        QuizQuestion(
+            "Persamaan dasar akuntansi yang benar adalah ...",
+            listOf("Harta = Utang - Modal", "Harta = Utang + Modal", "Modal = Harta + Utang", "Utang = Harta + Modal"),
+            1,
+            "Persamaan dasar akuntansi menyatakan Aset (Harta) = Kewajiban (Utang) + Ekuitas (Modal)."
+        ),
+        QuizQuestion(
+            "Jika harga suatu barang naik sementara faktor lain tetap, maka jumlah barang yang diminta cenderung ...",
+            listOf("Meningkat", "Menurun", "Tetap sama", "Tidak terpengaruh"),
+            1,
+            "Sesuai Hukum Permintaan: harga berbanding terbalik dengan jumlah barang yang diminta."
+        ),
+        QuizQuestion(
+            "Peristiwa Rengasdengklok pada 16 Agustus 1945 bertujuan untuk ...",
+            listOf("Menyusun UUD 1945", "Mendesak segera diproklamasikannya kemerdekaan", "Membentuk BPUPKI", "Menghadapi sekutu di Surabaya"),
+            1,
+            "Golongan muda mengamankan Soekarno-Hatta agar proklamasi segera dilaksanakan tanpa pengaruh Jepang."
+        ),
+        QuizQuestion(
+            "Lapisan atmosfer tempat terjadinya fenomena cuaca seperti hujan dan angin adalah ...",
+            listOf("Stratosfer", "Mesosfer", "Troposfer", "Termosfer"),
+            2,
+            "Troposfer adalah lapisan atmosfer terbawah tempat berlangsungnya gejala cuaca."
+        ),
+        QuizQuestion(
+            "Perpindahan status sosial seseorang dari staf biasa menjadi manajer disebut mobilitas sosial ...",
+            listOf("Horizontal", "Vertikal naik (social climbing)", "Vertikal turun (social sinking)", "Geografis"),
+            1,
+            "Kenaikan kedudukan ke strata lebih tinggi disebut mobilitas vertikal naik (social climbing)."
+        )
+    )
+
     fun getQuizQuestions(topicTitle: String, subject: String): List<QuizQuestion> {
-        val resolvedSubject = getTopicByTitle(topicTitle)?.subject ?: subject
+        val exactTopic = getTopicByTitle(topicTitle)
+        val combined = "${exactTopic?.subject ?: subject} $topicTitle"
         return when {
-            resolvedSubject.contains("Literasi", ignoreCase = true) || topicTitle.contains("Literasi", ignoreCase = true) || topicTitle.contains("Reading", ignoreCase = true) -> literasiQuestions
-            resolvedSubject.contains("Sains", ignoreCase = true) || topicTitle.contains("Fisika", ignoreCase = true) || topicTitle.contains("Biologi", ignoreCase = true) || topicTitle.contains("Kimia", ignoreCase = true) -> sainsQuestions
-            resolvedSubject.contains("UTBK", ignoreCase = true) || topicTitle.contains("UTBK", ignoreCase = true) || topicTitle.contains("Penalaran", ignoreCase = true) -> utbkQuestions
+            combined.contains("Ekonomi", ignoreCase = true) ||
+                combined.contains("Sejarah", ignoreCase = true) ||
+                combined.contains("Geografi", ignoreCase = true) ||
+                combined.contains("Sosiologi", ignoreCase = true) ||
+                combined.contains("IPS", ignoreCase = true) -> ipsQuestions
+            combined.contains("UTBK", ignoreCase = true) ||
+                combined.contains("Manajemen Waktu", ignoreCase = true) ||
+                combined.contains("Penalaran Umum", ignoreCase = true) ||
+                combined.contains("Pengetahuan Kuantitatif", ignoreCase = true) ||
+                combined.contains("Pengetahuan Umum", ignoreCase = true) ||
+                combined.contains("Pemahaman Bacaan", ignoreCase = true) -> utbkQuestions
+            combined.contains("Literasi", ignoreCase = true) ||
+                combined.contains("Reading", ignoreCase = true) ||
+                combined.contains("Ide Pokok", ignoreCase = true) ||
+                combined.contains("Kalimat", ignoreCase = true) ||
+                combined.contains("Teks", ignoreCase = true) -> literasiQuestions
+            combined.contains("Sains", ignoreCase = true) ||
+                combined.contains("Fisika", ignoreCase = true) ||
+                combined.contains("Biologi", ignoreCase = true) ||
+                combined.contains("Kimia", ignoreCase = true) -> sainsQuestions
             else -> mathQuestions
         }
     }

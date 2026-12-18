@@ -14,6 +14,11 @@ object OppiPrefs {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
+    private fun userKey(context: Context, key: String): String {
+        val user = getUsername(context).lowercase(Locale.US)
+        return "u_${user}_$key"
+    }
+
     fun isLoggedIn(context: Context): Boolean = prefs(context).getBoolean("isLogin", false)
 
     fun getUsername(context: Context): String = prefs(context).getString("username", "Pelajar") ?: "Pelajar"
@@ -79,54 +84,60 @@ object OppiPrefs {
 
     fun ensureDefaults(context: Context) {
         val p = prefs(context)
-        if (!p.getBoolean("oppi_seeded", false)) {
+        val seededKey = userKey(context, "oppi_seeded")
+        if (!p.getBoolean(seededKey, false)) {
             val starterCompleted = setOf("Bilangan", "Eksponen", "Ide Pokok", "Besaran & Satuan", "Gerak Lurus")
             p.edit()
-                .putBoolean("oppi_seeded", true)
-                .putInt("xp", 120)
-                .putInt("streak", 3)
-                .putStringSet("completed_topics", starterCompleted)
-                .putInt("acc_Eksponen", 40)
-                .putInt("acc_Bilangan", 85)
-                .putInt("acc_Ide Pokok", 80)
-                .putInt("week_xp_0", 20)
-                .putInt("week_xp_1", 40)
-                .putInt("week_xp_2", 30)
-                .putInt("week_xp_3", 50)
-                .putInt("week_xp_4", 25)
-                .putInt("week_xp_5", 35)
-                .putInt("week_xp_6", 15)
+                .putBoolean(seededKey, true)
+                .putInt(userKey(context, "xp"), 120)
+                .putInt(userKey(context, "streak"), 3)
+                .putString(userKey(context, "last_study_date"), yesterdayKey())
+                .putStringSet(userKey(context, "completed_topics"), starterCompleted)
+                .putStringSet(userKey(context, "xp_claimed_topics"), starterCompleted)
+                .putInt(userKey(context, "acc_Eksponen"), 40)
+                .putInt(userKey(context, "acc_Bilangan"), 85)
+                .putInt(userKey(context, "acc_Ide Pokok"), 80)
+                .putInt(userKey(context, "week_xp_0"), 20)
+                .putInt(userKey(context, "week_xp_1"), 40)
+                .putInt(userKey(context, "week_xp_2"), 30)
+                .putInt(userKey(context, "week_xp_3"), 50)
+                .putInt(userKey(context, "week_xp_4"), 25)
+                .putInt(userKey(context, "week_xp_5"), 35)
+                .putInt(userKey(context, "week_xp_6"), 15)
                 .apply()
         }
     }
 
     fun getXp(context: Context): Int {
         ensureDefaults(context)
-        return prefs(context).getInt("xp", 0)
+        return prefs(context).getInt(userKey(context, "xp"), 0)
     }
 
     fun addXp(context: Context, amount: Int) {
+        if (amount <= 0) return
         ensureDefaults(context)
         val p = prefs(context)
         val todayIndex = getTodayDayIndex()
-        val newXp = p.getInt("xp", 0) + amount
-        val dayXp = p.getInt("week_xp_$todayIndex", 0) + amount
+        val xpKey = userKey(context, "xp")
+        val dayKey = userKey(context, "week_xp_$todayIndex")
+        val newXp = p.getInt(xpKey, 0) + amount
+        val dayXp = p.getInt(dayKey, 0) + amount
         p.edit()
-            .putInt("xp", newXp)
-            .putInt("week_xp_$todayIndex", dayXp)
+            .putInt(xpKey, newXp)
+            .putInt(dayKey, dayXp)
             .apply()
     }
 
     fun getStreak(context: Context): Int {
         ensureDefaults(context)
-        return prefs(context).getInt("streak", 1)
+        return prefs(context).getInt(userKey(context, "streak"), 1)
     }
 
     fun getDailyDone(context: Context): Int {
         val p = prefs(context)
         val today = todayKey()
-        return if (p.getString("daily_date", "") == today) {
-            p.getInt("daily_done", 0)
+        return if (p.getString(userKey(context, "daily_date"), "") == today) {
+            p.getInt(userKey(context, "daily_done"), 0)
         } else {
             0
         }
@@ -136,28 +147,37 @@ object OppiPrefs {
         ensureDefaults(context)
         val p = prefs(context)
         val today = todayKey()
-        val lastDate = p.getString("last_study_date", "")
-        var streak = p.getInt("streak", 1)
+        val lastDateKey = userKey(context, "last_study_date")
+        val streakKey = userKey(context, "streak")
+        val dailyDateKey = userKey(context, "daily_date")
+        val dailyDoneKey = userKey(context, "daily_done")
+
+        val lastDate = p.getString(lastDateKey, "") ?: ""
+        var streak = p.getInt(streakKey, 1)
 
         if (lastDate != today) {
-            streak = if (lastDate == yesterdayKey()) streak + 1 else maxOf(streak, 1)
+            streak = when {
+                lastDate == yesterdayKey() -> streak + 1
+                lastDate.isEmpty() -> maxOf(streak, 1)
+                else -> 1
+            }
         }
 
-        val currentDone = if (p.getString("daily_date", "") == today) p.getInt("daily_done", 0) else 0
+        val currentDone = if (p.getString(dailyDateKey, "") == today) p.getInt(dailyDoneKey, 0) else 0
         val newDone = if (incrementLesson) currentDone + 1 else currentDone
 
         p.edit()
-            .putString("last_study_date", today)
-            .putInt("streak", streak)
-            .putString("daily_date", today)
-            .putInt("daily_done", newDone)
+            .putString(lastDateKey, today)
+            .putInt(streakKey, streak)
+            .putString(dailyDateKey, today)
+            .putInt(dailyDoneKey, newDone)
             .apply()
     }
 
     fun getWeeklyXp(context: Context): List<Int> {
         ensureDefaults(context)
         val p = prefs(context)
-        return (0..6).map { p.getInt("week_xp_$it", 0) }
+        return (0..6).map { p.getInt(userKey(context, "week_xp_$it"), 0) }
     }
 
     fun getTodayDayIndex(): Int {
@@ -175,14 +195,29 @@ object OppiPrefs {
 
     fun getCompletedTopics(context: Context): MutableSet<String> {
         ensureDefaults(context)
-        return prefs(context).getStringSet("completed_topics", emptySet())?.toMutableSet()
+        return prefs(context).getStringSet(userKey(context, "completed_topics"), emptySet())?.toMutableSet()
             ?: mutableSetOf()
     }
 
     fun markTopicCompleted(context: Context, topicTitle: String) {
+        if (!OppiData.isPetaTopic(topicTitle)) return
         val set = getCompletedTopics(context)
         set.add(topicTitle)
-        prefs(context).edit().putStringSet("completed_topics", set).apply()
+        prefs(context).edit().putStringSet(userKey(context, "completed_topics"), set).apply()
+    }
+
+    fun isTopicXpClaimed(context: Context, topicTitle: String): Boolean {
+        ensureDefaults(context)
+        val set = prefs(context).getStringSet(userKey(context, "xp_claimed_topics"), emptySet()) ?: emptySet()
+        return set.contains(topicTitle)
+    }
+
+    fun markTopicXpClaimed(context: Context, topicTitle: String) {
+        ensureDefaults(context)
+        val key = userKey(context, "xp_claimed_topics")
+        val set = prefs(context).getStringSet(key, emptySet())?.toMutableSet() ?: mutableSetOf()
+        set.add(topicTitle)
+        prefs(context).edit().putStringSet(key, set).apply()
     }
 
     fun getTopicStatus(context: Context, subject: String, topicTitle: String): String {
@@ -203,12 +238,12 @@ object OppiPrefs {
     }
 
     fun saveTopicAccuracy(context: Context, topicTitle: String, percent: Int) {
-        prefs(context).edit().putInt("acc_$topicTitle", percent).apply()
+        prefs(context).edit().putInt(userKey(context, "acc_$topicTitle"), percent).apply()
     }
 
     fun getTopicAccuracy(context: Context, topicTitle: String): Int {
         ensureDefaults(context)
-        return prefs(context).getInt("acc_$topicTitle", -1)
+        return prefs(context).getInt(userKey(context, "acc_$topicTitle"), -1)
     }
 
     fun getSubjectMastery(context: Context, subject: String): Int {
@@ -256,6 +291,7 @@ object OppiPrefs {
         return listOf(
             BadgeItem("🎯", "Langkah Awal", "Selesaikan Tes Awal", diagDone),
             BadgeItem("🔥", "Streak Aktif", "Capai 3+ hari streak", streak >= 3),
+            BadgeItem("🏅", "Konsisten", "Tantangan 5 hari berturut-turut", streak >= 5),
             BadgeItem("⚡", "Pemburu XP", "Kumpulkan 150+ XP", xp >= 150),
             BadgeItem("🏆", "Penjelajah Peta", "Selesaikan 6+ topik", completedCount >= 6),
             BadgeItem("🌟", "Target Harian", "Selesaikan 3 sesi hari ini", dailyDone >= DAILY_TARGET)
@@ -263,7 +299,7 @@ object OppiPrefs {
     }
 
     fun getSavedModules(context: Context): MutableSet<String> =
-        prefs(context).getStringSet("saved_modules", emptySet())?.toMutableSet() ?: mutableSetOf()
+        prefs(context).getStringSet(userKey(context, "saved_modules"), emptySet())?.toMutableSet() ?: mutableSetOf()
 
     fun isModuleSaved(context: Context, title: String): Boolean =
         getSavedModules(context).contains(title)
@@ -277,7 +313,7 @@ object OppiPrefs {
             set.add(title)
             true
         }
-        prefs(context).edit().putStringSet("saved_modules", set).apply()
+        prefs(context).edit().putStringSet(userKey(context, "saved_modules"), set).apply()
         return nowSaved
     }
 

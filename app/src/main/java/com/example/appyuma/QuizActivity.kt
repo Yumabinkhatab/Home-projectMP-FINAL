@@ -11,10 +11,13 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.appyuma.data.OppiData
 import com.example.appyuma.data.OppiPrefs
 import com.example.appyuma.data.QuizQuestion
+import com.example.appyuma.data.api.OppiRetrofitClient
 import com.example.appyuma.databinding.ActivityQuizBinding
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 class QuizActivity : AppCompatActivity() {
@@ -27,6 +30,7 @@ class QuizActivity : AppCompatActivity() {
     private var correctCount = 0
     private var earnedXp = 0
     private var answered = false
+    private var isRetake = false
     private var timer: CountDownTimer? = null
     private val labels = listOf("A", "B", "C", "D")
 
@@ -46,6 +50,7 @@ class QuizActivity : AppCompatActivity() {
         topicTitle = intent.getStringExtra(EXTRA_TOPIC) ?: "Persamaan Linear"
         subjectName = intent.getStringExtra(EXTRA_SUBJECT) ?: "Matematika"
         questions = OppiData.getQuizQuestions(topicTitle, subjectName)
+        isRetake = OppiPrefs.isTopicXpClaimed(this, topicTitle)
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.apply {
@@ -138,11 +143,13 @@ class QuizActivity : AppCompatActivity() {
 
         if (isCorrect) {
             correctCount++
-            earnedXp += 10
-            OppiPrefs.addXp(this, 10)
+            if (!isRetake) {
+                earnedXp += 10
+                OppiPrefs.addXp(this, 10)
+            }
             binding.cardFeedback.setCardBackgroundColor(ContextCompat.getColor(this, R.color.oppi_mint))
             binding.cardFeedback.strokeColor = ContextCompat.getColor(this, R.color.oppi_green)
-            binding.tvFeedbackTitle.text = "Benar! +10 XP"
+            binding.tvFeedbackTitle.text = if (isRetake) "Benar! (Mode Latihan)" else "Benar! +10 XP"
         } else {
             if (chosenIndex in cards.indices) {
                 cards[chosenIndex].setCardBackgroundColor(ContextCompat.getColor(this, R.color.oppi_cream))
@@ -162,11 +169,25 @@ class QuizActivity : AppCompatActivity() {
         timer?.cancel()
         val accuracy = (correctCount * 100) / questions.size
         val passed = accuracy >= 60
+        val isPeta = OppiData.isPetaTopic(topicTitle)
 
-        OppiPrefs.saveTopicAccuracy(this, topicTitle, accuracy)
+        if (isPeta) {
+            OppiPrefs.saveTopicAccuracy(this, topicTitle, accuracy)
+            if (passed) {
+                OppiPrefs.markTopicCompleted(this, topicTitle)
+            }
+        }
+        if (passed && !isRetake) {
+            OppiPrefs.markTopicXpClaimed(this, topicTitle)
+        }
         OppiPrefs.recordStudyActivity(this, incrementLesson = true)
-        if (passed) {
-            OppiPrefs.markTopicCompleted(this, topicTitle)
+
+        lifecycleScope.launch {
+            try {
+                OppiRetrofitClient.syncCurrentUserLeaderboard(this@QuizActivity)
+            } catch (_: Exception) {
+                // Sinkronisasi background bersifat opsional bila offline
+            }
         }
 
         binding.layoutQuiz.visibility = View.GONE
@@ -174,11 +195,13 @@ class QuizActivity : AppCompatActivity() {
         binding.tvSummaryEmoji.text = if (passed) "🏆" else "💪"
         binding.tvSummaryTitle.text = if (passed) "Kerja Bagus!" else "Yuk Latihan Lagi!"
         binding.tvSummaryScore.text = "$correctCount dari ${questions.size} Benar ($accuracy%)"
-        binding.tvSummaryXp.text = "⚡ +$earnedXp XP · 🔥 Streak ${OppiPrefs.getStreak(this)} hari"
-        binding.tvSummaryUnlock.text = if (passed) {
-            "✓ Topik $topicTitle selesai! Topik berikutnya di Peta Belajar kini telah terbuka."
-        } else {
-            "Raih minimal 60% untuk menyelesaikan topik $topicTitle dan membuka topik berikutnya."
+        val xpLabel = if (isRetake) "Mode Latihan (XP sudah diklaim)" else "+$earnedXp XP"
+        binding.tvSummaryXp.text = "⚡ $xpLabel · 🔥 Streak ${OppiPrefs.getStreak(this)} hari"
+        binding.tvSummaryUnlock.text = when {
+            isPeta && passed -> "✓ Topik $topicTitle selesai! Topik berikutnya di Peta Belajar kini telah terbuka."
+            isPeta -> "Raih minimal 60% untuk menyelesaikan topik $topicTitle dan membuka topik berikutnya."
+            passed -> "✓ Latihan modul $topicTitle selesai! Akurasimu sangat baik."
+            else -> "Yuk baca ulang ringkasan materi lalu coba latihan sekali lagi!"
         }
     }
 

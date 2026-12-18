@@ -21,6 +21,7 @@ import com.example.appyuma.Message.tutorial.TutorialMessageActivity
 import com.example.appyuma.ProfileActivity
 import com.example.appyuma.QuizActivity
 import com.example.appyuma.R
+import com.example.appyuma.TanyaOppiActivity
 import com.example.appyuma.WebViewActivity
 import com.example.appyuma.data.OppiPrefs
 import com.example.appyuma.data.TopicItem
@@ -91,6 +92,10 @@ class HomeFragment : Fragment() {
             activeTopic?.let {
                 startActivity(QuizActivity.createIntent(requireContext(), it.title, it.subject))
             }
+        }
+
+        binding.cvTanyaOppi.setOnClickListener {
+            startActivity(Intent(requireContext(), TanyaOppiActivity::class.java))
         }
 
         binding.cvTips.setOnClickListener {
