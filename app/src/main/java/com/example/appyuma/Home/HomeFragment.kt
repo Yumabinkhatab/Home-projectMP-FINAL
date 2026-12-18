@@ -2,17 +2,13 @@ package com.example.appyuma.Home
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -26,7 +22,6 @@ import com.example.appyuma.WebViewActivity
 import com.example.appyuma.data.OppiPrefs
 import com.example.appyuma.data.TopicItem
 import com.example.appyuma.databinding.FragmentHomeBinding
-import com.google.android.material.card.MaterialCardView
 import java.util.Calendar
 
 class HomeFragment : Fragment() {
@@ -98,16 +93,12 @@ class HomeFragment : Fragment() {
             startActivity(Intent(requireContext(), TanyaOppiActivity::class.java))
         }
 
-        binding.cvTips.setOnClickListener {
-            remedialTopic?.let { openTopicDetail(it) }
-        }
-
-        binding.btnOpenSnpmb.setOnClickListener {
-            startActivity(Intent(requireContext(), WebViewActivity::class.java))
-        }
-
         binding.cvSnpmbPortal.setOnClickListener {
             startActivity(Intent(requireContext(), WebViewActivity::class.java))
+        }
+
+        binding.cvTips.setOnClickListener {
+            remedialTopic?.let { openTopicDetail(it) }
         }
     }
 
@@ -133,8 +124,10 @@ class HomeFragment : Fragment() {
 
         val dailyDone = OppiPrefs.getDailyDone(ctx)
         val dailyTarget = OppiPrefs.DAILY_TARGET
+        val dailyPct = ((dailyDone * 100) / dailyTarget).coerceAtMost(100)
         binding.tvTargetValue.text = "$dailyDone dari $dailyTarget Pelajaran"
-        binding.pbTarget.progress = ((dailyDone * 100) / dailyTarget).coerceAtMost(100)
+        binding.tvTargetPercent.text = "$dailyPct%"
+        binding.pbTarget.progress = dailyPct
 
         val next = OppiPrefs.getNextActiveTopic(ctx)
         activeTopic = next
@@ -146,51 +139,7 @@ class HomeFragment : Fragment() {
 
         val (suggestionText, suggestedTopic) = OppiPrefs.getRemedialSuggestion(ctx)
         remedialTopic = suggestedTopic
-        binding.tvTips.text = "$suggestionText (ketuk untuk mulai)"
-
-        renderBadges()
-    }
-
-    private fun renderBadges() {
-        val ctx = requireContext()
-        val container = binding.layoutBadgesRow
-        container.removeAllViews()
-        val dp = resources.displayMetrics.density
-
-        for (badge in OppiPrefs.getBadges(ctx)) {
-            val card = MaterialCardView(ctx).apply {
-                radius = 16 * dp
-                cardElevation = 0f
-                setCardBackgroundColor(
-                    ContextCompat.getColor(
-                        ctx,
-                        if (badge.unlocked) R.color.oppi_mint else R.color.oppi_card
-                    )
-                )
-                strokeWidth = (1 * dp).toInt()
-                strokeColor = ContextCompat.getColor(
-                    ctx,
-                    if (badge.unlocked) R.color.oppi_green else R.color.oppi_border
-                )
-                alpha = if (badge.unlocked) 1f else 0.55f
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    marginEnd = (10 * dp).toInt()
-                }
-            }
-
-            val tv = TextView(ctx).apply {
-                text = "${badge.icon} ${badge.title}"
-                textSize = 12f
-                gravity = Gravity.CENTER
-                setTextColor(ContextCompat.getColor(ctx, R.color.oppi_text_primary))
-                setPadding((12 * dp).toInt(), (8 * dp).toInt(), (12 * dp).toInt(), (8 * dp).toInt())
-            }
-            card.addView(tv)
-            container.addView(card)
-        }
+        binding.tvTips.text = "Saran Oppi: $suggestionText"
     }
 
     private fun openTopicDetail(topic: TopicItem) {

@@ -39,9 +39,9 @@ class DetailActivity : AppCompatActivity() {
         val detailCategory = intent.getStringExtra(EXTRA_CATEGORY) ?: "Pendidikan Digital (EdTech)"
         val detailSubject = intent.getStringExtra(EXTRA_SUBJECT) ?: detailCategory.substringBefore(" ·")
         val detailDescription = intent.getStringExtra(EXTRA_DESCRIPTION)
-            ?: "Oppi adalah teman belajar adaptif: tes awal membentuk Peta Belajar personal, materi micro-lesson 5 menit, kuis dengan streak, dan Studi Bareng untuk belajar bersama teman. Hemat kuota dengan mode offline."
+            ?: "Oppi adalah teman belajar adaptif: tes awal membentuk Peta Belajar personal, materi micro-lesson 5 menit, kuis dengan XP & streak, Tanya Oppi (tutor langkah demi langkah), serta Studi Bareng online tersinkronisasi Supabase. Hemat kuota dengan mode offline."
         val detailPoints = intent.getStringExtra(EXTRA_POINTS)
-            ?: "Fitur Inti:\n• Tes diagnostik & Peta Belajar adaptif\n• Micro-lesson 5 menit (teks, video, infografis)\n• Kuis, XP, streak & lencana\n• Studi Bareng & Catatan Belajar lokal"
+            ?: "Fitur Inti:\n• Tes diagnostik & Peta Belajar adaptif\n• Micro-lesson 5 menit & kuis interaktif ber-timer\n• Tanya Oppi: tutor langkah demi langkah\n• Studi Bareng & Leaderboard online (Supabase REST API)\n• Dasbor Progres, Pengingat Harian & Catatan Belajar (Room)"
 
         setSupportActionBar(binding.toolbar)
         supportActionBar?.apply {
