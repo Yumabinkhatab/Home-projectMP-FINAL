@@ -11,7 +11,7 @@ Aplikasi mobile **EdTech** berbasis Android (Kotlin + XML + View Binding) untuk 
 * **Kelompok**: 19
 * **Anggota**:
   * Yuma Wisesa Jigme (`2455301199`)
-  * M. Fitra Azizi
+  * M. Fitra Azizi (`2355301103`)
 * **Kelas**: 3 TI A
 * **Program Studi**: Teknik Informatika — Politeknik Caltex Riau (TA 2026 / 2027)
 * **Dosen / ILB**:
