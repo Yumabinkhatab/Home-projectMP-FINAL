@@ -186,7 +186,6 @@ class QuizActivity : AppCompatActivity() {
             try {
                 OppiRetrofitClient.syncCurrentUserLeaderboard(this@QuizActivity)
             } catch (_: Exception) {
-                // Sinkronisasi background bersifat opsional bila offline
             }
         }
 

@@ -167,7 +167,6 @@ class MessageFragment : Fragment() {
                         return@launch
                     }
                 } catch (_: Exception) {
-                    // Fallback otomatis ke Room lokal jika offline atau tabel cloud belum dibuat
                 }
             }
 
@@ -210,7 +209,6 @@ class MessageFragment : Fragment() {
         binding.etChatInput.setText("")
 
         viewLifecycleOwner.lifecycleScope.launch {
-            // Simpan selalu ke Room lokal agar tidak pernah hilang
             db.chatMessageDao().insert(
                 ChatMessageEntity(
                     senderName = "$myName (Kamu)",
@@ -220,7 +218,6 @@ class MessageFragment : Fragment() {
                 )
             )
 
-            // Kirim ke Supabase REST API jika online
             if (!offline) {
                 try {
                     OppiRetrofitClient.service.postChatMessage(
@@ -232,7 +229,6 @@ class MessageFragment : Fragment() {
                         )
                     )
                 } catch (_: Exception) {
-                    // Tetap aman di Room lokal
                 }
             }
             if (_binding != null) loadMessages()
@@ -269,7 +265,6 @@ class MessageFragment : Fragment() {
                         return@launch
                     }
                 } catch (_: Exception) {
-                    // Fallback otomatis ke leaderboard lokal
                 }
             }
 

@@ -25,10 +25,8 @@ object OppiTutorEngine {
         val q = rawQuestion.trim()
         val lower = q.lowercase(Locale.US)
 
-        // 1. Coba deteksi persamaan linear sederhana seperti "3x - 5 = 10" atau "2x + 6 = 14"
         solveLinearEquation(lower)?.let { return it }
 
-        // 2. Cocokkan kata kunci materi SMA & UTBK
         return when {
             lower.contains("eksponen") || lower.contains("pangkat") || lower.contains("akar") -> TutorReply(
                 answer = "Yuk langkah demi langkah untuk Eksponen:\n" +
@@ -143,7 +141,6 @@ object OppiTutorEngine {
     }
 
     private fun solveLinearEquation(lower: String): TutorReply? {
-        // Cocokkan pola seperti: "3x - 5 = 10", "2x+6=14", "x + 4 = 9"
         val regex = Regex("""(-?\d*)\s*x\s*([+-])\s*(\d+)\s*=\s*(-?\d+)""")
         val match = regex.find(lower) ?: return null
 
